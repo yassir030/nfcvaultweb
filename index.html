@@ -1,0 +1,1638 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090e19">
+  <meta name="description" content="NFC Vault - Lees en schrijf gegevens op NFC-tags.">
+  <title>NFC Vault</title>
+
+  <style>
+    :root {
+      color-scheme: dark;
+      --background: #090e19;
+      --surface: #111a2b;
+      --surface-light: #19263b;
+      --border: #26364f;
+      --text: #edf4ff;
+      --muted: #8d9bb2;
+      --accent: #38d9c5;
+      --blue: #38bdf8;
+      --green: #4ade80;
+      --red: #fb7185;
+      --yellow: #fbbf24;
+      --radius: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse at 50% -15%, #19314d 0%, transparent 48%),
+        var(--background);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
+        Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, textarea {
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button:disabled {
+      opacity: .4;
+      cursor: not-allowed;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 720px;
+      margin: auto;
+      padding: 22px 17px 45px;
+    }
+
+    /* HEADER */
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 27px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #164c53, #12334d);
+      color: var(--accent);
+      font-size: 23px;
+      border: 1px solid #28646b;
+    }
+
+    .brand-name {
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: 1.4px;
+    }
+
+    .brand-subtitle {
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: 1.5px;
+      margin-top: 3px;
+    }
+
+    .version {
+      color: var(--muted);
+      font-size: 11px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 7px 10px;
+      border-radius: 20px;
+    }
+
+    /* INTRO */
+
+    .hero {
+      margin-bottom: 22px;
+    }
+
+    .eyebrow {
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 9px;
+    }
+
+    h1 {
+      font-size: clamp(29px, 8vw, 39px);
+      letter-spacing: -1.5px;
+      line-height: 1.1;
+      margin: 0;
+    }
+
+    .hero p {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.6;
+      margin: 12px 0 0;
+      max-width: 470px;
+    }
+
+    /* STATUS */
+
+    .status-card {
+      display: flex;
+      gap: 13px;
+      align-items: center;
+      padding: 15px;
+      margin-bottom: 20px;
+      border: 1px solid var(--border);
+      background: rgba(17, 26, 43, .9);
+      border-radius: 15px;
+      transition: border-color .2s;
+    }
+
+    .status-card[data-state="success"] {
+      border-color: #28644b;
+    }
+
+    .status-card[data-state="error"] {
+      border-color: #783b4d;
+    }
+
+    .status-card[data-state="waiting"] {
+      border-color: #237b79;
+    }
+
+    .status-icon {
+      width: 39px;
+      height: 39px;
+      flex-shrink: 0;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: var(--surface-light);
+      font-size: 19px;
+    }
+
+    .status-indicator {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--muted);
+      margin-left: auto;
+      flex-shrink: 0;
+    }
+
+    [data-state="success"] .status-indicator {
+      background: var(--green);
+    }
+
+    [data-state="error"] .status-indicator {
+      background: var(--red);
+    }
+
+    [data-state="waiting"] .status-indicator {
+      background: var(--accent);
+    }
+
+    .pulse {
+      animation: pulse 1.4s infinite;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(56, 217, 197, .65); }
+      70% { box-shadow: 0 0 0 10px rgba(56, 217, 197, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(56, 217, 197, 0); }
+    }
+
+    .status-title {
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .status-description {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    /* GENERAL CARDS */
+
+    .card {
+      background: linear-gradient(145deg, #131e31, #101827);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 19px;
+      margin-bottom: 17px;
+      min-width: 0;
+    }
+
+    .section-heading {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      margin-bottom: 17px;
+    }
+
+    .section-icon {
+      display: grid;
+      place-items: center;
+      width: 37px;
+      height: 37px;
+      border-radius: 12px;
+      background: #193148;
+      color: var(--blue);
+      font-size: 19px;
+    }
+
+    .section-heading h2 {
+      font-size: 16px;
+      margin: 0;
+      font-weight: 750;
+    }
+
+    .section-heading p {
+      margin: 4px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* EDITOR */
+
+    .field-label {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      font-size: 12px;
+      color: #c6d3e6;
+      font-weight: 650;
+      margin-bottom: 9px;
+    }
+
+    .counter {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 142px;
+      resize: vertical;
+      color: var(--text);
+      background: #0a1220;
+      border: 1px solid #2a3a53;
+      border-radius: 13px;
+      padding: 14px;
+      outline: none;
+      font-size: 14px;
+      line-height: 1.6;
+      transition: border-color .2s, box-shadow .2s;
+    }
+
+    textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56, 217, 197, .1);
+    }
+
+    textarea::placeholder {
+      color: #65748c;
+    }
+
+    .editor-tools {
+      display: flex;
+      gap: 9px;
+      margin-top: 10px;
+      margin-bottom: 15px;
+    }
+
+    /* BUTTONS */
+
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 43px;
+      padding: 11px 15px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-light);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      transition: transform .15s, opacity .15s, background .15s;
+    }
+
+    .button:active:not(:disabled) {
+      transform: scale(.97);
+    }
+
+    .button-small {
+      min-height: 34px;
+      padding: 8px 11px;
+      font-size: 11px;
+      border-radius: 9px;
+    }
+
+    .button-primary {
+      background: linear-gradient(110deg, #16a99c, #168fa8);
+      color: #03151a;
+      border: none;
+    }
+
+    .button-blue {
+      background: linear-gradient(110deg, #1882b9, #2366b5);
+      color: white;
+      border: none;
+    }
+
+    .button-danger {
+      color: #ff9aab;
+      border-color: #663849;
+      background: #291a28;
+    }
+
+    .button-ghost {
+      color: #a9bad0;
+      background: #111c2c;
+    }
+
+    .button-full {
+      width: 100%;
+      min-height: 49px;
+      font-size: 13px;
+    }
+
+    .button-row {
+      display: flex;
+      gap: 9px;
+      flex-wrap: wrap;
+    }
+
+    /* SCANNER */
+
+    .scan-info {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      background: #0c1726;
+      border: 1px solid #253b50;
+      padding: 12px;
+      border-radius: 12px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.55;
+      margin-bottom: 15px;
+    }
+
+    .scan-info span:first-child {
+      font-size: 18px;
+    }
+
+    .cancel-button {
+      display: none;
+      margin-top: 9px;
+      width: 100%;
+    }
+
+    /* RESULT */
+
+    .result-card {
+      display: none;
+      border-color: #28645b;
+      animation: appear .25s ease-out;
+    }
+
+    @keyframes appear {
+      from { opacity: 0; transform: translateY(7px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .result-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 13px;
+    }
+
+    .result-top h2 {
+      font-size: 16px;
+      margin: 0;
+    }
+
+    .success-tag {
+      background: #12392e;
+      color: #70e7ad;
+      border: 1px solid #286449;
+      border-radius: 20px;
+      padding: 5px 9px;
+      font-size: 10px;
+      font-weight: 750;
+    }
+
+    .result-meta {
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.7;
+      margin-bottom: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    .result-content {
+      background: #080f1c;
+      border: 1px solid #26384e;
+      border-radius: 12px;
+      padding: 14px;
+      max-height: 280px;
+      overflow: auto;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      font-family: "SFMono-Regular", Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.65;
+      color: #c5f6e8;
+      min-height: 65px;
+    }
+
+    .result-actions {
+      display: flex;
+      gap: 9px;
+      margin-top: 13px;
+    }
+
+    .result-actions .button {
+      flex: 1;
+    }
+
+    /* HISTORY */
+
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .history-header h2 {
+      margin: 0;
+      font-size: 17px;
+    }
+
+    .history-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .history-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      padding: 13px;
+      border: 1px solid #26364c;
+      background: #0d1726;
+      border-radius: 13px;
+      min-width: 0;
+    }
+
+    .history-symbol {
+      display: grid;
+      place-items: center;
+      width: 35px;
+      height: 35px;
+      flex-shrink: 0;
+      border-radius: 10px;
+      background: #19352f;
+      color: var(--accent);
+      font-size: 16px;
+    }
+
+    .history-symbol.written {
+      background: #193147;
+      color: var(--blue);
+    }
+
+    .history-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .history-title {
+      font-size: 12px;
+      font-weight: 750;
+      margin: 1px 0 5px;
+    }
+
+    .history-date {
+      color: var(--muted);
+      font-size: 10px;
+      margin-bottom: 6px;
+    }
+
+    .history-preview {
+      color: #9cacc1;
+      font-size: 11px;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+
+    .history-load {
+      flex-shrink: 0;
+      align-self: center;
+    }
+
+    .empty-history {
+      text-align: center;
+      border: 1px dashed #30415a;
+      border-radius: 13px;
+      padding: 30px 15px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .empty-history .empty-icon {
+      display: block;
+      font-size: 26px;
+      margin-bottom: 9px;
+    }
+
+    /* FOOTER */
+
+    footer {
+      text-align: center;
+      color: #64748b;
+      font-size: 11px;
+      line-height: 1.7;
+      padding: 12px 5px;
+    }
+
+    footer span {
+      color: var(--accent);
+    }
+
+    /* TOAST */
+
+    .toast {
+      position: fixed;
+      z-index: 20;
+      bottom: 25px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      width: max-content;
+      max-width: calc(100% - 35px);
+      background: #203047;
+      border: 1px solid #405776;
+      border-radius: 12px;
+      padding: 12px 17px;
+      color: white;
+      font-size: 12px;
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: .25s;
+      box-shadow: 0 10px 35px rgba(0,0,0,.4);
+    }
+
+    .toast.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (min-width: 600px) {
+      .app {
+        padding-top: 35px;
+      }
+
+      .card {
+        padding: 23px;
+      }
+    }
+
+    @media (max-width: 380px) {
+      .app {
+        padding-left: 12px;
+        padding-right: 12px;
+      }
+
+      .card {
+        padding: 15px;
+      }
+
+      .result-actions {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="app">
+
+    <header>
+      <div class="brand">
+        <div class="brand-icon">◈</div>
+        <div>
+          <div class="brand-name">NFC VAULT</div>
+          <div class="brand-subtitle">PERSONAL NFC STORAGE</div>
+        </div>
+      </div>
+      <div class="version">VERSION 1.0</div>
+    </header>
+
+    <section class="hero">
+      <div class="eyebrow">YOUR DIGITAL VAULT</div>
+      <h1>Jouw data.<br>Jouw tags.</h1>
+      <p>
+        Schrijf tekst, notities en codes naar NFC-tags.
+        Lees ze opnieuw uit en bewaar je geschiedenis op één plek.
+      </p>
+    </section>
+
+    <!-- STATUS -->
+
+    <section class="status-card" id="statusCard" data-state="neutral">
+      <div class="status-icon">◈</div>
+      <div style="flex:1; min-width:0;">
+        <div class="status-title" id="statusTitle">NFC controleren...</div>
+        <div class="status-description" id="statusDescription">
+          Controleren of deze browser NFC ondersteunt.
+        </div>
+      </div>
+      <div class="status-indicator" id="statusIndicator"></div>
+    </section>
+
+    <!-- WRITER -->
+
+    <section class="card">
+      <div class="section-heading">
+        <div class="section-icon">✎</div>
+        <div>
+          <h2>Schrijven naar NFC</h2>
+          <p>Bewaar nieuwe informatie op een NFC-tag.</p>
+        </div>
+      </div>
+
+      <div class="field-label">
+        <label for="editor">Jouw tekst of code</label>
+        <span class="counter" id="charCounter">0 / 5000</span>
+      </div>
+
+      <textarea
+        id="editor"
+        maxlength="5000"
+        placeholder="Typ hier je tekst, notitie, code of andere informatie..."
+        spellcheck="false"
+      ></textarea>
+
+      <div class="editor-tools">
+        <button class="button button-small button-ghost" id="pasteButton">
+          ▣ Plakken
+        </button>
+        <button class="button button-small button-ghost" id="clearButton">
+          ✕ Wissen
+        </button>
+      </div>
+
+      <button
+        class="button button-primary button-full"
+        id="writeButton"
+        type="button"
+      >
+        ◈ &nbsp; Schrijf naar NFC-tag
+      </button>
+
+      <button
+        class="button button-danger cancel-button"
+        id="cancelWriteButton"
+        type="button"
+      >
+        Annuleer schrijven
+      </button>
+    </section>
+
+    <!-- SCANNER -->
+
+    <section class="card">
+      <div class="section-heading">
+        <div class="section-icon">⌕</div>
+        <div>
+          <h2>NFC Scanner</h2>
+          <p>Lees informatie van een bestaande NFC-tag.</p>
+        </div>
+      </div>
+
+      <div class="scan-info">
+        <span>📱</span>
+        <div>
+          Zorg dat NFC is ingeschakeld. Houd je tag tegen de achterkant
+          van je telefoon en laat hem daar totdat de scan is afgerond.
+        </div>
+      </div>
+
+      <button
+        class="button button-blue button-full"
+        id="scanButton"
+        type="button"
+      >
+        ⌕ &nbsp; Scan NFC-tag
+      </button>
+
+      <button
+        class="button button-danger cancel-button"
+        id="stopScanButton"
+        type="button"
+      >
+        Stop scannen
+      </button>
+    </section>
+
+    <!-- SCAN RESULT -->
+
+    <section class="card result-card" id="resultCard">
+      <div class="result-top">
+        <h2>Gelezen gegevens</h2>
+        <span class="success-tag">✓ GELEZEN</span>
+      </div>
+
+      <div class="result-meta" id="resultMeta"></div>
+
+      <pre class="result-content" id="resultContent"></pre>
+
+      <div class="result-actions">
+        <button class="button button-ghost" id="copyButton">
+          ▣ Kopieer tekst
+        </button>
+        <button class="button button-primary" id="loadEditorButton">
+          ✎ Laad in editor
+        </button>
+      </div>
+    </section>
+
+    <!-- HISTORY -->
+
+    <section class="card">
+      <div class="history-header">
+        <h2>Recente Vault-items</h2>
+        <button
+          class="button button-small button-danger"
+          id="clearHistoryButton"
+          type="button"
+        >
+          Wissen
+        </button>
+      </div>
+
+      <div class="history-list" id="historyList"></div>
+
+      <div class="empty-history" id="emptyHistory">
+        <span class="empty-icon">◈</span>
+        Je Vault is nog leeg.<br>
+        Gescande en geschreven NFC-items verschijnen hier.
+      </div>
+    </section>
+
+    <footer>
+      <span>◈ NFC VAULT</span> · Jouw gegevens blijven lokaal in deze browser.<br>
+      NFC-functionaliteit vereist een ondersteunde browser en HTTPS.
+    </footer>
+
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    "use strict";
+
+    // ==========================================
+    // CONFIGURATIE
+    // ==========================================
+
+    const STORAGE_KEY = "nfc-vault-history-v1";
+    const MAX_HISTORY = 50;
+
+    const $ = (id) => document.getElementById(id);
+
+    const editor = $("editor");
+    const charCounter = $("charCounter");
+
+    const statusCard = $("statusCard");
+    const statusTitle = $("statusTitle");
+    const statusDescription = $("statusDescription");
+    const statusIndicator = $("statusIndicator");
+
+    const scanButton = $("scanButton");
+    const writeButton = $("writeButton");
+    const stopScanButton = $("stopScanButton");
+    const cancelWriteButton = $("cancelWriteButton");
+
+    const resultCard = $("resultCard");
+    const resultMeta = $("resultMeta");
+    const resultContent = $("resultContent");
+
+    const historyList = $("historyList");
+    const emptyHistory = $("emptyHistory");
+
+    let reader = null;
+    let operation = "idle";
+
+    let scanController = null;
+    let writeController = null;
+
+    let historyItems = loadHistory();
+    let latestReadText = "";
+
+    let toastTimer = null;
+
+    // ==========================================
+    // BROWSER- EN NFC-CONTROLE
+    // ==========================================
+
+    const isSecure = window.isSecureContext === true;
+    const hasWebNFC = "NDEFReader" in window;
+
+    const nfcAvailable = isSecure && hasWebNFC;
+
+    function initializeSupport() {
+      if (!isSecure) {
+        setStatus(
+          "HTTPS vereist",
+          "error",
+          "Open NFC Vault via een beveiligde HTTPS-verbinding. NFC werkt niet op een gewone HTTP-pagina."
+        );
+      } else if (!hasWebNFC) {
+        setStatus(
+          "Web NFC niet beschikbaar",
+          "error",
+          "Deze browser ondersteunt Web NFC niet. Gebruik een compatibele Android-browser, zoals Chrome."
+        );
+      } else {
+        setStatus(
+          "NFC klaar voor gebruik",
+          "success",
+          "Web NFC wordt ondersteund. Je kunt beginnen met lezen of schrijven."
+        );
+      }
+
+      updateControls();
+    }
+
+    // ==========================================
+    // STATUS EN INTERFACE
+    // ==========================================
+
+    function setStatus(title, state, description, waiting = false) {
+      statusTitle.textContent = title;
+      statusDescription.textContent = description;
+
+      statusCard.dataset.state = state;
+
+      statusIndicator.classList.toggle("pulse", waiting);
+    }
+
+    function updateControls() {
+      const idle = operation === "idle";
+
+      scanButton.disabled = !idle || !nfcAvailable;
+      writeButton.disabled = !idle || !nfcAvailable;
+
+      scanButton.textContent =
+        operation === "scanning" ? "Scannen..." : "⌕  Scan NFC-tag";
+
+      writeButton.textContent =
+        operation === "writing" ? "Schrijven..." : "◈  Schrijf naar NFC-tag";
+
+      stopScanButton.style.display =
+        operation === "scanning" ? "flex" : "none";
+
+      cancelWriteButton.style.display =
+        operation === "writing" ? "flex" : "none";
+    }
+
+    function setOperation(nextOperation) {
+      operation = nextOperation;
+      updateControls();
+    }
+
+    // ==========================================
+    // MELDINGEN
+    // ==========================================
+
+    function showToast(message) {
+      const toast = $("toast");
+
+      toast.textContent = message;
+      toast.classList.add("visible");
+
+      clearTimeout(toastTimer);
+
+      toastTimer = setTimeout(() => {
+        toast.classList.remove("visible");
+      }, 2800);
+    }
+
+    function describeError(error, action) {
+      if (!error) {
+        return "Er is een onbekende fout opgetreden.";
+      }
+
+      switch (error.name) {
+        case "NotAllowedError":
+          return "NFC-toegang geweigerd. Geef deze website toestemming om NFC te gebruiken.";
+
+        case "NotSupportedError":
+          return "Geen compatibele NFC-reader gevonden. Controleer of je telefoon NFC ondersteunt en of NFC is ingeschakeld.";
+
+        case "NetworkError":
+          return action === "write"
+            ? "Het schrijven is mislukt. De NFC-tag is mogelijk te snel weggehaald. Probeer opnieuw."
+            : "De verbinding met de NFC-tag is onderbroken. Houd de tag tijdens het scannen stil.";
+
+        case "NotReadableError":
+          return "De NFC-reader kan momenteel niet worden gebruikt. Controleer de NFC-instellingen van je telefoon.";
+
+        case "SecurityError":
+          return "De browser heeft NFC-toegang geblokkeerd. Controleer de beveiligingsinstellingen.";
+
+        case "InvalidStateError":
+          return "Er loopt al een NFC-sessie. Stop deze eerst en probeer opnieuw.";
+
+        case "AbortError":
+          return "De NFC-actie is geannuleerd.";
+
+        default:
+          return error.message || "Er is iets misgegaan. Probeer opnieuw.";
+      }
+    }
+
+    // ==========================================
+    // GEDEELDE NFC-READER
+    // ==========================================
+
+    function getReader() {
+      if (!nfcAvailable) {
+        throw new Error(
+          "Web NFC is niet beschikbaar in deze browser of verbinding."
+        );
+      }
+
+      if (!reader) {
+        reader = new NDEFReader();
+
+        // Deze listeners worden slechts één keer geregistreerd.
+        reader.addEventListener("reading", handleReading);
+        reader.addEventListener("readingerror", handleReadingError);
+      }
+
+      return reader;
+    }
+
+    // ==========================================
+    // TEKSTVELD
+    // ==========================================
+
+    function updateCounter() {
+      charCounter.textContent = `${editor.value.length} / 5000`;
+    }
+
+    editor.addEventListener("input", updateCounter);
+
+    $("clearButton").addEventListener("click", () => {
+      editor.value = "";
+      updateCounter();
+      editor.focus();
+    });
+
+    $("pasteButton").addEventListener("click", async () => {
+      try {
+        if (!navigator.clipboard || !navigator.clipboard.readText) {
+          throw new Error("Clipboard API niet beschikbaar.");
+        }
+
+        const text = await navigator.clipboard.readText();
+
+        const available = 5000 - editor.value.length;
+        editor.value += text.slice(0, available);
+
+        updateCounter();
+        editor.focus();
+
+        showToast("Tekst geplakt.");
+      } catch (error) {
+        showToast(
+          "Plakken niet gelukt. Controleer je klembordtoestemming."
+        );
+      }
+    });
+
+    // ==========================================
+    // NFC SCHRIJVEN
+    // ==========================================
+
+    async function writeToTag() {
+      if (operation !== "idle") return;
+
+      const content = editor.value;
+
+      if (!content.trim()) {
+        showToast("Vul eerst tekst in om te schrijven.");
+        editor.focus();
+        return;
+      }
+
+      let activeReader;
+      const controller = new AbortController();
+
+      writeController = controller;
+      setOperation("writing");
+
+      setStatus(
+        "Wachten op NFC-tag...",
+        "waiting",
+        "Houd je NFC-tag tegen de achterkant van je telefoon. Verwijder de tag niet totdat het schrijven klaar is.",
+        true
+      );
+
+      try {
+        activeReader = getReader();
+
+        // Eén tekstrecord. Bestaande NDEF-records worden overschreven.
+        await activeReader.write(content, {
+          overwrite: true,
+          signal: controller.signal
+        });
+
+        saveHistory("Geschreven", "", content);
+
+        setStatus(
+          "Schrijven geslaagd",
+          "success",
+          "Je gegevens zijn succesvol naar de NFC-tag geschreven."
+        );
+
+        showToast("NFC-tag succesvol geschreven!");
+
+      } catch (error) {
+        if (error.name === "AbortError") {
+          setStatus(
+            "Schrijven geannuleerd",
+            "neutral",
+            "De schrijfactie is gestopt."
+          );
+        } else {
+          setStatus(
+            "Schrijven mislukt",
+            "error",
+            describeError(error, "write")
+          );
+        }
+
+      } finally {
+        if (writeController === controller) {
+          writeController = null;
+        }
+
+        setOperation("idle");
+      }
+    }
+
+    writeButton.addEventListener("click", writeToTag);
+
+    cancelWriteButton.addEventListener("click", () => {
+      if (writeController) {
+        writeController.abort();
+
+        setStatus(
+          "Schrijven annuleren...",
+          "neutral",
+          "De schrijfactie wordt gestopt."
+        );
+      }
+    });
+
+    // ==========================================
+    // NFC SCANNEN
+    // ==========================================
+
+    async function startScan() {
+      if (operation !== "idle") return;
+
+      const controller = new AbortController();
+
+      scanController = controller;
+      setOperation("scanning");
+
+      resultCard.style.display = "none";
+
+      setStatus(
+        "NFC-scanner actief",
+        "waiting",
+        "Houd je NFC-tag tegen de achterkant van je telefoon. Wachten op een NDEF-tag...",
+        true
+      );
+
+      try {
+        const activeReader = getReader();
+
+        await activeReader.scan({
+          signal: controller.signal
+        });
+
+        // De reader kan al een tag hebben gelezen voordat
+        // deze Promise is afgerond.
+        if (operation === "scanning") {
+          setStatus(
+            "Wachten op NFC-tag...",
+            "waiting",
+            "Scanner is actief. Houd een NFC-tag bij je telefoon.",
+            true
+          );
+        }
+
+      } catch (error) {
+        if (error.name !== "AbortError") {
+          setStatus(
+            "Scannen mislukt",
+            "error",
+            describeError(error, "scan")
+          );
+        }
+
+      } finally {
+        if (scanController === controller) {
+          scanController = null;
+          setOperation("idle");
+        }
+      }
+    }
+
+    function stopScan(silent = false) {
+      const controller = scanController;
+
+      scanController = null;
+
+      if (controller && !controller.signal.aborted) {
+        controller.abort();
+      }
+
+      if (operation === "scanning") {
+        setOperation("idle");
+      }
+
+      if (!silent) {
+        setStatus(
+          "Scannen gestopt",
+          "neutral",
+          "De NFC-scanner is gestopt. Je kunt op elk moment opnieuw scannen."
+        );
+      }
+    }
+
+    scanButton.addEventListener("click", startScan);
+
+    stopScanButton.addEventListener("click", () => {
+      stopScan();
+
+      showToast("Scannen gestopt.");
+    });
+
+    // ==========================================
+    // NDEF-RECORDS UITLEZEN
+    // ==========================================
+
+    function getBytes(data) {
+      if (!data) return new Uint8Array(0);
+
+      if (data instanceof DataView) {
+        return new Uint8Array(
+          data.buffer,
+          data.byteOffset,
+          data.byteLength
+        );
+      }
+
+      if (data instanceof ArrayBuffer) {
+        return new Uint8Array(data);
+      }
+
+      if (ArrayBuffer.isView(data)) {
+        return new Uint8Array(
+          data.buffer,
+          data.byteOffset,
+          data.byteLength
+        );
+      }
+
+      return new Uint8Array(0);
+    }
+
+    function bytesToHex(bytes) {
+      return Array.from(bytes)
+        .map(byte => byte.toString(16).padStart(2, "0"))
+        .join(" ");
+    }
+
+    function decodeRecord(record) {
+      const type = record.recordType || "unknown";
+
+      if (type === "empty") {
+        return {
+          type,
+          text: "(Leeg record)"
+        };
+      }
+
+      const bytes = getBytes(record.data);
+
+      if (bytes.length === 0) {
+        return {
+          type,
+          text: "(Geen gegevens in dit record)"
+        };
+      }
+
+      try {
+        const encoding =
+          type === "text" ? (record.encoding || "utf-8") : "utf-8";
+
+        const decoder = new TextDecoder(encoding, {
+          fatal: false
+        });
+
+        const decoded = decoder.decode(bytes);
+
+        // Vermijd onleesbare terminaltekens bij binaire data.
+        const hasControlCharacters =
+          /[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(decoded);
+
+        if (hasControlCharacters) {
+          return {
+            type,
+            text: "Binaire gegevens (hex): " + bytesToHex(bytes)
+          };
+        }
+
+        return {
+          type,
+          text: decoded || "(Leeg record)"
+        };
+
+      } catch (error) {
+        return {
+          type,
+          text: "Kon gegevens niet als tekst decoderen. Hex: " +
+            bytesToHex(bytes)
+        };
+      }
+    }
+
+    // ==========================================
+    // READING EVENT
+    // ==========================================
+
+    function handleReading(event) {
+      // Negeer leesgebeurtenissen buiten een actieve scan.
+      if (operation !== "scanning") return;
+
+      // Eén tag per scanactie. De scanner wordt daarna gestopt.
+      stopScan(true);
+
+      const message = event.message;
+      const serialNumber = event.serialNumber || "";
+
+      const records = Array.from(message.records || [])
+        .map(decodeRecord);
+
+      const editorText = records
+        .map(record => record.text)
+        .join("\n\n");
+
+      latestReadText = editorText;
+
+      const serialLabel = serialNumber || "Niet beschikbaar";
+
+      resultMeta.textContent =
+        `Serienummer: ${serialLabel} · ${records.length} record(s)`;
+
+      const displayText = records.length
+        ? records.map((record, index) => {
+            return `RECORD ${index + 1} · ${record.type.toUpperCase()}\n${record.text}`;
+          }).join("\n\n────────────────────\n\n")
+        : "Deze tag bevat geen NDEF-records.";
+
+      resultContent.textContent = displayText;
+
+      resultCard.style.display = "block";
+
+      saveHistory("Gescand", serialNumber, editorText);
+
+      setStatus(
+        "Tag succesvol gelezen",
+        "success",
+        "De NFC-tag is uitgelezen. Je kunt de tekst kopiëren of in de editor laden."
+      );
+
+      showToast("NFC-tag succesvol gelezen!");
+
+      resultCard.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest"
+      });
+    }
+
+    // ==========================================
+    // READING ERROR
+    // ==========================================
+
+    function handleReadingError() {
+      if (operation !== "scanning") return;
+
+      stopScan(true);
+
+      setStatus(
+        "Tag kon niet worden gelezen",
+        "error",
+        "De tag is gevonden, maar de gegevens konden niet worden gelezen. Controleer of de tag NDEF ondersteunt en probeer opnieuw."
+      );
+
+      showToast("NFC-tag kon niet worden gelezen.");
+    }
+
+    // ==========================================
+    // RESULTAAT ACTIES
+    // ==========================================
+
+    async function copyText(text) {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          const temporary = document.createElement("textarea");
+
+          temporary.value = text;
+          temporary.style.position = "fixed";
+          temporary.style.opacity = "0";
+
+          document.body.appendChild(temporary);
+
+          temporary.select();
+
+          const copied = document.execCommand("copy");
+
+          temporary.remove();
+
+          if (!copied) {
+            throw new Error("Kopiëren mislukt.");
+          }
+        }
+
+        showToast("Tekst gekopieerd!");
+
+      } catch (error) {
+        showToast("Kopiëren mislukt. Selecteer de tekst handmatig.");
+      }
+    }
+
+    $("copyButton").addEventListener("click", () => {
+      copyText(latestReadText);
+    });
+
+    $("loadEditorButton").addEventListener("click", () => {
+      editor.value = latestReadText.slice(0, 5000);
+
+      updateCounter();
+
+      editor.focus();
+
+      editor.scrollIntoView({
+        behavior: "smooth",
+        block: "center"
+      });
+
+      showToast("Gegevens geladen in de editor.");
+    });
+
+    // ==========================================
+    // LOCAL STORAGE
+    // ==========================================
+
+    function loadHistory() {
+      try {
+        const stored = localStorage.getItem(STORAGE_KEY);
+
+        if (!stored) return [];
+
+        const parsed = JSON.parse(stored);
+
+        if (!Array.isArray(parsed)) return [];
+
+        return parsed
+          .filter(item =>
+            item &&
+            typeof item === "object" &&
+            typeof item.content === "string"
+          )
+          .slice(0, MAX_HISTORY);
+
+      } catch (error) {
+        return [];
+      }
+    }
+
+    function persistHistory() {
+      try {
+        localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify(historyItems)
+        );
+
+        return true;
+
+      } catch (error) {
+        showToast("Opslaan in de browser is niet gelukt.");
+        return false;
+      }
+    }
+
+    function saveHistory(action, serialNumber, content) {
+      const item = {
+        id: (
+          typeof crypto !== "undefined" &&
+          typeof crypto.randomUUID === "function"
+        )
+          ? crypto.randomUUID()
+          : `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+
+        timestamp: new Date().toISOString(),
+        action,
+        serialNumber: serialNumber || "",
+        content: content || ""
+      };
+
+      historyItems.unshift(item);
+
+      historyItems = historyItems.slice(0, MAX_HISTORY);
+
+      persistHistory();
+      renderHistory();
+    }
+
+    // ==========================================
+    // GESCHIEDENIS WEERGEVEN
+    // ==========================================
+
+    function createHistoryElement(item) {
+      const container = document.createElement("article");
+      container.className = "history-item";
+
+      const symbol = document.createElement("div");
+
+      symbol.className = "history-symbol" +
+        (item.action === "Geschreven" ? " written" : "");
+
+      symbol.textContent =
+        item.action === "Geschreven" ? "✎" : "⌕";
+
+      const content = document.createElement("div");
+      content.className = "history-content";
+
+      const title = document.createElement("div");
+      title.className = "history-title";
+      title.textContent = item.action;
+
+      const date = document.createElement("div");
+      date.className = "history-date";
+
+      const parsedDate = new Date(item.timestamp);
+
+      date.textContent = Number.isNaN(parsedDate.getTime())
+        ? "Onbekende datum"
+        : parsedDate.toLocaleString("nl-NL", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit"
+          });
+
+      const preview = document.createElement("div");
+      preview.className = "history-preview";
+
+      preview.textContent = item.content
+        ? item.content.slice(0, 125) +
+          (item.content.length > 125 ? "..." : "")
+        : "(Geen tekstinhoud)";
+
+      if (item.serialNumber) {
+        preview.textContent +=
+          ` · Serienummer: ${item.serialNumber}`;
+      }
+
+      const loadButton = document.createElement("button");
+
+      loadButton.className = "button button-small button-ghost history-load";
+      loadButton.type = "button";
+      loadButton.textContent = "↗ Laden";
+      loadButton.dataset.loadId = item.id;
+
+      content.append(title, date, preview);
+
+      container.append(symbol, content, loadButton);
+
+      return container;
+    }
+
+    function renderHistory() {
+      historyList.replaceChildren();
+
+      emptyHistory.style.display =
+        historyItems.length === 0 ? "block" : "none";
+
+      for (const item of historyItems) {
+        historyList.appendChild(
+          createHistoryElement(item)
+        );
+      }
+    }
+
+    // Eén gedelegeerde clicklistener voor alle geschiedenis-items.
+    historyList.addEventListener("click", event => {
+      const target = event.target;
+
+      if (!(target instanceof Element)) return;
+
+      const button = target.closest("[data-load-id]");
+
+      if (!button) return;
+
+      const item = historyItems.find(
+        entry => entry.id === button.dataset.loadId
+      );
+
+      if (!item) return;
+
+      editor.value = item.content.slice(0, 5000);
+
+      updateCounter();
+
+      editor.focus();
+
+      editor.scrollIntoView({
+        behavior: "smooth",
+        block: "center"
+      });
+
+      showToast("Vault-item geladen in de editor.");
+    });
+
+    // ==========================================
+    // GESCHIEDENIS WISSEN
+    // ==========================================
+
+    $("clearHistoryButton").addEventListener("click", () => {
+      if (historyItems.length === 0) {
+        showToast("De geschiedenis is al leeg.");
+        return;
+      }
+
+      const confirmed = window.confirm(
+        "Weet je zeker dat je alle recente Vault-items wilt wissen?"
+      );
+
+      if (!confirmed) return;
+
+      historyItems = [];
+
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (error) {
+        // De interface wordt alsnog bijgewerkt.
+      }
+
+      renderHistory();
+
+      showToast("Vault-geschiedenis gewist.");
+    });
+
+    // ==========================================
+    // INITIALISATIE
+    // ==========================================
+
+    function initializeApp() {
+      updateCounter();
+      renderHistory();
+      initializeSupport();
+    }
+
+    initializeApp();
+
+  </script>
+</body>
+</html>
